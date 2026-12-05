@@ -1,0 +1,126 @@
+
+#property indicator_chart_window
+#include <stdlib.mqh>
+#property indicator_buffers 4
+#property indicator_color1 Lime
+#property indicator_width1 2 
+#property indicator_color2 Red
+#property indicator_width2 2
+#property indicator_color3 DodgerBlue
+#property indicator_color4 Tomato
+
+
+
+extern double nPips = 0.004;
+extern bool Send5MinuteAlert = true;
+
+
+int LastTradeTime;
+double ExtHistoBuffer[];
+double ExtHistoBuffer2[];
+double BlueBar[],RedBar[];
+
+
+void SetIndexValue(int shift, double value)
+{
+  ExtHistoBuffer[shift] = value;
+}
+
+void SetIndexValue2(int shift, double value)
+{
+  ExtHistoBuffer2[shift] = value;
+}
+
+int init()
+{
+   SetIndexStyle(0, DRAW_ARROW, STYLE_SOLID);
+   SetIndexArrow(0, 233);
+   SetIndexBuffer(0, ExtHistoBuffer);
+   SetIndexStyle(1, DRAW_ARROW, STYLE_SOLID);
+   SetIndexArrow(1, 234);
+   SetIndexBuffer(1, ExtHistoBuffer2);
+   SetIndexStyle(2,DRAW_HISTOGRAM,0,2);
+   SetIndexBuffer(2,BlueBar); 
+   SetIndexStyle(3,DRAW_HISTOGRAM,0,2);
+   SetIndexBuffer(3,RedBar);
+   
+   
+   
+   return(0);
+}
+int start()
+{
+int shift = 0;
+double cnt = 0;
+double TrStopLevel = 0;
+double PREV = 0;
+double pass = 0;
+
+for(shift=Bars-2;shift>=0 ;shift--){ 
+
+
+if( (Close[shift] == PREV) ) 
+{
+TrStopLevel=PREV;
+
+}
+else 
+{
+if( (Close[shift+1])<PREV && (Close[shift]<PREV)  ) 
+{
+TrStopLevel=MathMin(PREV,Close[shift]*(1+nPips));
+}
+      else 
+      {
+            if( ((Close[shift+1])>PREV) && (Close[shift]>PREV) ) 
+            {
+            TrStopLevel=MathMax(PREV,Close[shift]*(1-nPips));
+            }
+
+           else 
+                  {
+                  if( (Close[shift]>PREV) ) 
+                  {                   
+                  TrStopLevel=Close[shift]*(1-nPips);
+                  }
+
+                        else TrStopLevel=Close[shift]*
+(1+nPips);
+                  }
+      }
+}
+
+
+if( Close[shift] > TrStopLevel &&  Close[shift+1]<PREV && PREV != 
+0 ) 
+{
+if (CurTime() -iTime(NULL,0,1)==iTime(NULL,0,1)-iTime(NULL,0,2)-300 
+&& CurTime() -iTime(NULL,0,1)>=(iTime(NULL,0,2)-iTime(NULL,0,3)-300)
+&& CurTime() -iTime(NULL,0,2)>=(iTime(NULL,0,1)-iTime(NULL,0,3)-300)
+&& Send5MinuteAlert) Alert("Look for Buying opportunity soon");
+   RedBar[shift]=Low[shift];
+   BlueBar[shift]=High[shift];
+
+SetIndexValue(shift, TrStopLevel);
+}
+
+
+if( Close[shift] < TrStopLevel &&  Close[shift+1]>PREV  && PREV != 
+0  ) 
+{
+if ((CurTime() -iTime(NULL,0,1))==(iTime(NULL,0,1)-iTime(NULL,0,2)-300)
+&& (CurTime() -iTime(NULL,0,1))>=(iTime(NULL,0,2)-iTime(NULL,0,3)-300)
+&& (CurTime() -iTime(NULL,0,2))>=(iTime(NULL,0,1)-iTime(NULL,0,3)-300)
+&& Send5MinuteAlert)Alert("Look for Selling opportunity soon");
+   BlueBar[shift]=Low[shift];
+   RedBar[shift]=High[shift];
+SetIndexValue2(shift, TrStopLevel);
+}
+
+
+PREV=TrStopLevel;
+} 
+
+  return(0);
+}
+
